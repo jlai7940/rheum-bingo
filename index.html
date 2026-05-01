@@ -278,29 +278,35 @@ async function handleSubmit() {
   const status = document.getElementById('submit-status');
   btn.disabled = true; btn.textContent = 'Submitting...'; status.style.display = 'none';
 
-  const detail = CELLS.map((text, i) => {
-    if (i === FREE_IDX) return null;
+  // Build payload: one field per square, plus summary fields
+  const payload = {
+    trainee: state.name,
+    goal: state.goal || 'Not set',
+    squares_completed: Object.keys(state.marks).length + ' of 24',
+    bingo: getWinningLines().length > 0 ? 'YES' : 'No',
+    submitted: new Date().toLocaleDateString('en-US')
+  };
+
+  // Add 24 individual square fields (sq01 through sq24, skipping free space)
+  let sqNum = 1;
+  CELLS.forEach((text, i) => {
+    if (i === FREE_IDX) return;
+    const key = 'sq' + String(sqNum).padStart(2, '0');
     const m = state.marks[i];
-    return m ? '[x] ' + text + ' | ' + fmt(m.date) + (m.initials ? ' | ' + m.initials : '') : '[ ] ' + text;
-  }).filter(Boolean).join('\n');
+    payload[key] = m ? fmt(m.date) + (m.initials ? ' | ' + m.initials : '') : '';
+    sqNum++;
+  });
 
   try {
-    const res = await fetch('https://formspree.io/f/xaqagnjg', {
+    const res = await fetch('https://hook.us2.make.com/h19x7bi04x7okembt6zgghwj38l9oup9', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        trainee: state.name,
-        goal: state.goal || 'Not set',
-        squares_completed: Object.keys(state.marks).length + ' of 24',
-        bingo: getWinningLines().length > 0 ? 'YES' : 'No',
-        card_detail: detail
-      })
+      body: JSON.stringify(payload)
     });
-    const data = await res.json();
     if (res.ok) {
       status.className = 'success'; status.textContent = 'Card submitted! Great work this week.'; status.style.display = 'block';
       btn.textContent = 'Submitted';
-    } else { throw new Error(data.error || 'failed'); }
+    } else { throw new Error('failed'); }
   } catch(e) {
     status.className = 'error'; status.textContent = 'Submission failed. Please try again.'; status.style.display = 'block';
     btn.disabled = false; btn.textContent = 'Submit card';
