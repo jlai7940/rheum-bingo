@@ -305,12 +305,19 @@ async function handleSubmit() {
     body: JSON.stringify(payload)
   }).then(r => r.ok).catch(() => false);
 
+  const card_detail = CELLS.map((text, i) => {
+    if (i === FREE_IDX) return null;
+    const m = state.marks[i];
+    return m ? '[x] ' + text + ' | ' + fmt(m.date) + (m.initials ? ' | ' + m.initials : '') : '[ ] ' + text;
+  }).filter(Boolean).join('\n');
+
   const formspreePayload = {
     trainee: payload.trainee,
     goal: payload.goal,
     squares_completed: payload.squares_completed,
     bingo: payload.bingo,
-    submitted: payload.submitted
+    submitted: payload.submitted,
+    card_detail: card_detail
   };
   const formspreePromise = fetch('https://formspree.io/f/xaqagnjg', {
     method: 'POST',
