@@ -328,6 +328,7 @@ async function handleSubmit() {
     status.className = 'error'; status.textContent = 'Submission failed. Please try again.'; status.style.display = 'block';
     btn.disabled = false; btn.textContent = 'Submit card';
   }
+}
 
 document.getElementById('initials-inp').addEventListener('keydown', e => { if (e.key === 'Enter') confirmMark(); });
 if (state.name) { showTraineeBar(); } else { document.getElementById('inp-name').value = state.name || ''; }
