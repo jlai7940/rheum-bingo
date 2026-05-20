@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
 <title>Rheum Week BINGO</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -297,21 +298,36 @@ async function handleSubmit() {
     sqNum++;
   });
 
+  // Send to both Make.com (primary) and Formspree (backup) simultaneously
+  const makePromise = fetch('https://hook.us2.make.com/h19x7bi04x7okembt6zgghwj38l9oup9', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(r => r.ok).catch(() => false);
+
+  const formspreePayload = {
+    trainee: payload.trainee,
+    goal: payload.goal,
+    squares_completed: payload.squares_completed,
+    bingo: payload.bingo,
+    submitted: payload.submitted
+  };
+  const formspreePromise = fetch('https://formspree.io/f/xaqagnjg', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(formspreePayload)
+  }).then(r => r.ok).catch(() => false);
+
   try {
-    const res = await fetch('https://hook.us2.make.com/h19x7bi04x7okembt6zgghwj38l9oup9', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (res.ok) {
+    const [makeOk, formspreeOk] = await Promise.all([makePromise, formspreePromise]);
+    if (makeOk || formspreeOk) {
       status.className = 'success'; status.textContent = 'Card submitted! Great work this week.'; status.style.display = 'block';
       btn.textContent = 'Submitted';
-    } else { throw new Error('failed'); }
+    } else { throw new Error('both failed'); }
   } catch(e) {
     status.className = 'error'; status.textContent = 'Submission failed. Please try again.'; status.style.display = 'block';
     btn.disabled = false; btn.textContent = 'Submit card';
   }
-}
 
 document.getElementById('initials-inp').addEventListener('keydown', e => { if (e.key === 'Enter') confirmMark(); });
 if (state.name) { showTraineeBar(); } else { document.getElementById('inp-name').value = state.name || ''; }
